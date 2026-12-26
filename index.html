@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contrast Craft — Accessible Color Checker</title>
+<meta name="description" content="Check WCAG color contrast, fix failing pairs, explore accessible palettes, and copy CSS variables. Local-first, no sign-up.">
+<style>
+:root{--ink:#17202a;--paper:#f7f5ef;--card:#fff;--line:#ddd6c7;--accent:#5b3df0}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--paper);color:var(--ink)}
+header{padding:2.5rem 1.25rem 1rem;max-width:1080px;margin:auto}
+h1{font-size:clamp(2rem,6vw,3.6rem);margin:.2rem 0;letter-spacing:-.03em}.eyebrow{text-transform:uppercase;letter-spacing:.16em;font-weight:700;color:var(--accent);font-size:.8rem}
+.lede{max-width:42rem;font-size:1.1rem;line-height:1.55}main{max-width:1080px;margin:auto;padding:1rem 1.25rem 3rem;display:grid;gap:1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:1.1rem;box-shadow:0 8px 30px rgba(30,25,10,.06)}
+label{font-weight:700;display:block;margin-bottom:.45rem}.row{display:flex;gap:.6rem;align-items:center}input[type=color]{width:56px;height:48px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:4px}
+input[type=text]{flex:1;font:600 1.05rem ui-monospace,monospace;padding:.75rem;border:1px solid var(--line);border-radius:12px;text-transform:uppercase}
+button{font:inherit;font-weight:700;border:1px solid var(--line);background:#fff;border-radius:999px;padding:.65rem 1rem;cursor:pointer}button:hover{border-color:var(--accent)}button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.actions{display:flex;flex-wrap:wrap;gap:.55rem}.preview{border-radius:18px;padding:2rem;min-height:260px;display:flex;flex-direction:column;justify-content:center;gap:.7rem;transition:background .2s,color .2s}
+.preview h2{font-size:2.2rem;margin:0}.preview p{font-size:1.05rem;line-height:1.55;margin:0;max-width:34rem}.preview .small{font-size:.85rem}.preview a{color:inherit;font-weight:800}
+.ratio{font-size:3.4rem;font-weight:850;letter-spacing:-.04em}.badges{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.badge{border-radius:14px;padding:.8rem;border:1px solid var(--line)}.badge b{display:block;font-size:1.05rem}.pass{background:#e9f8ee;border-color:#9fd8ae}.fail{background:#fdecec;border-color:#f2aaaa}
+.presets,.history{display:flex;flex-wrap:wrap;gap:.55rem}.swatch{display:flex;overflow:hidden;border-radius:999px;border:1px solid var(--line);padding:0}.swatch span{padding:.55rem .8rem;font:700 .82rem ui-monospace,monospace}
+pre{background:#17202a;color:#eef2ff;border-radius:14px;padding:1rem;overflow:auto}footer{max-width:1080px;margin:auto;padding:0 1.25rem 2.5rem;color:#5b6470}.status{min-height:1.4em;font-weight:700;color:#176b35}
+:focus-visible{outline:3px solid #ffb020;outline-offset:2px}@media(max-width:560px){.badges{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><p class="eyebrow">Basak Works · Local-first tool</p><h1>Contrast Craft</h1>
+<p class="lede">Pick a text and background color. Get the WCAG contrast ratio instantly, fix a failing pair in one click, and copy production-ready CSS variables. Everything runs in your browser.</p></header>
+<main>
+<section class="grid" aria-label="Color controls">
+<div class="card"><label for="fgText">Text color</label><div class="row"><input id="fg" type="color" value="#17202a" aria-label="Text color picker"><input id="fgText" type="text" value="#17202A" spellcheck="false" maxlength="7"></div></div>
+<div class="card"><label for="bgText">Background color</label><div class="row"><input id="bg" type="color" value="#f7f5ef" aria-label="Background color picker"><input id="bgText" type="text" value="#F7F5EF" spellcheck="false" maxlength="7"></div></div>
+<div class="card"><div class="ratio" id="ratio">—</div><p id="verdict" aria-live="polite"></p></div>
+</section>
+<section class="preview" id="preview"><p class="small">LIVE PREVIEW · SMALL TEXT</p><h2>Readable by design.</h2><p>Good contrast helps everyone — in bright sunlight, on a dim screen, and for readers with low vision. <a href="#" onclick="return false">This is a sample link</a> inside normal body text.</p><p class="small">Small print should still pass AA: aim for at least 4.5:1.</p></section>
+<section class="grid">
+<div class="card"><h2>WCAG results</h2><div class="badges" id="badges"></div></div>
+<div class="card"><h2>Actions</h2><div class="actions">
+<button id="swap">⇄ Swap colors</button><button id="fix" class="primary">Fix text to AA</button><button id="random">🎲 Random accessible pair</button>
+<button id="save">Save pair</button><button id="copyCss">Copy CSS</button><button id="copyLink">Copy share link</button></div>
+<p class="status" id="status" aria-live="polite"></p><pre id="css"></pre></div>
+</section>
+<section class="card"><h2>Accessible starting points</h2><p>Curated pairs that pass AA for normal text. Select one to load it.</p><div class="presets" id="presets"></div></section>
+<section class="card"><h2>Saved pairs</h2><p>Stored only in this browser (localStorage).</p><div class="history" id="history"><em>No saved pairs yet.</em></div></section>
+</main>
+<footer>Built as an original Basak Works project. Contrast uses the WCAG 2.x relative-luminance formula. No accounts, no tracking, no network calls.</footer>
+<script>
+const $=id=>document.getElementById(id);
+const presets=[["#17202A","#F7F5EF"],["#FFFFFF","#5B3DF0"],["#102A43","#D9E8F5"],["#1F3D2B","#E4F2E4"],["#4A1F1F","#FBE9E7"],["#111111","#FFD166"],["#F8F9FA","#212529"],["#3D2C8D","#FFF3CD"]];
+function rgb(hex){const n=parseInt(hex.slice(1),16);return[n>>16&255,n>>8&255,n&255]}
+function toHex(c){return"#"+c.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,"0")).join("").toUpperCase()}
+function lum(hex){return rgb(hex).map(v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)}).reduce((s,v,i)=>s+v*[0.2126,0.7152,0.0722][i],0)}
+function ratio(a,b){const x=lum(a),y=lum(b);return(Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)}
+function valid(v){return/^#[0-9a-f]{6}$/i.test(v)}
+function state(){return{fg:$("fg").value.toUpperCase(),bg:$("bg").value.toUpperCase()}}
+function setPair(fg,bg){$("fg").value=fg;$("bg").value=bg;render()}
+function render(){
+ const{fg,bg}=state(),r=ratio(fg,bg);
+ $("fgText").value=fg;$("bgText").value=bg;
+ $("preview").style.background=bg;$("preview").style.color=fg;
+ $("ratio").textContent=r.toFixed(2)+":1";
+ $("verdict").textContent=r>=7?"Excellent — passes AAA even for small text.":r>=4.5?"Good — passes AA for normal text.":r>=3?"Only suitable for large text and UI components.":"Too low — try Fix text to AA.";
+ const tests=[["AA · Normal text",4.5],["AA · Large text",3],["AAA · Normal text",7],["AAA · Large text",4.5]];
+ $("badges").innerHTML=tests.map(([name,min])=>`<div class="badge ${r>=min?"pass":"fail"}"><b>${r>=min?"✓ Pass":"✕ Fail"}</b>${name}<br><small>needs ${min}:1</small></div>`).join("");
+ $("css").textContent=":root {\n  --text: "+fg+";\n  --background: "+bg+";\n}";
+ history.replaceState(null,"","#"+fg.slice(1)+"-"+bg.slice(1));
+}
+function bind(picker,text){$(picker).addEventListener("input",render);$(text).addEventListener("input",e=>{let v=e.target.value.trim();if(!v.startsWith("#"))v="#"+v;if(valid(v)){$(picker).value=v;render()}})}
+bind("fg","fgText");bind("bg","bgText");
+$("swap").onclick=()=>{const{fg,bg}=state();setPair(bg,fg)};
+$("fix").onclick=()=>{const{fg,bg}=state();if(ratio(fg,bg)>=4.5){note("Already passes AA.");return}
+ const base=rgb(fg);let best=null;
+ for(const target of[[0,0,0],[255,255,255]])for(let t=0.02;t<=1.001;t+=0.02){const c=toHex(base.map((v,i)=>v+(target[i]-v)*t));if(ratio(c,bg)>=4.5){if(!best||t<best.t)best={c,t};break}}
+ if(best){setPair(best.c,bg);note("Text adjusted to "+best.c+" — now passes AA.")}else note("No single-direction fix found; try swapping.")};
+$("random").onclick=()=>{const hsl=()=>{const h=Math.random()*360,s=45+Math.random()*45,l=18+Math.random()*64;const c=(1-Math.abs(2*l/100-1))*s/100,x=c*(1-Math.abs((h/60)%2-1)),m=l/100-c/2;let p=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return toHex(p.map(v=>(v+m)*255))};
+ let fg,bg,tries=0;do{fg=hsl();bg=hsl();tries++}while(ratio(fg,bg)<4.5&&tries<500);setPair(fg,bg);note("New accessible pair generated.")};
+function note(msg){$("status").textContent=msg}
+async function copy(text,msg){try{await navigator.clipboard.writeText(text);note(msg)}catch{note("Copy blocked by the browser — select the text manually.")}}
+$("copyCss").onclick=()=>copy($("css").textContent,"CSS variables copied.");
+$("copyLink").onclick=()=>copy(location.href,"Share link copied — it encodes both colors.");
+function saved(){try{return JSON.parse(localStorage.getItem("contrast-craft")||"[]")}catch{return[]}}
+function drawSaved(){const list=saved();$("history").innerHTML=list.length?"":"<em>No saved pairs yet.</em>";
+ list.forEach(([fg,bg])=>{const b=document.createElement("button");b.className="swatch";b.title="Load "+fg+" on "+bg;b.innerHTML=`<span style="background:${bg};color:${fg}">Aa ${fg}</span><span style="background:${fg};color:${bg}">${bg}</span>`;b.onclick=()=>setPair(fg,bg);$("history").appendChild(b)})}
+$("save").onclick=()=>{const{fg,bg}=state();const list=saved().filter(p=>p[0]!==fg||p[1]!==bg);list.unshift([fg,bg]);localStorage.setItem("contrast-craft",JSON.stringify(list.slice(0,12)));drawSaved();note("Pair saved in this browser.")};
+presets.forEach(([fg,bg])=>{const b=document.createElement("button");b.className="swatch";b.innerHTML=`<span style="background:${bg};color:${fg}">Aa ${fg}</span><span style="background:${fg};color:${bg}">${bg} · ${ratio(fg,bg).toFixed(1)}:1</span>`;b.onclick=()=>setPair(fg,bg);$("presets").appendChild(b)});
+const m=location.hash.match(/^#([0-9a-f]{6})-([0-9a-f]{6})$/i);
+if(m)setPair("#"+m[1],"#"+m[2]);else render();
+drawSaved();
+</script>
+</body>
+</html>
